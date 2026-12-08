@@ -6,7 +6,6 @@ import { useEffect, useMemo, useState } from "react";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import KLCWebChat from "./KLCWebChat";
-import menu from "./delivery-menu.json";
 import styles from "./delivery.module.css";
 import { deliveryTierRanges, tierRangeText } from "../lib/tierPriceRanges";
 import NearMeFaq from "../components/NearMeFaq";
@@ -16,10 +15,9 @@ import { SHOW_CIGARETTES } from "../lib/siteConfig";
 type Tier = "SHREDS" | "Budget" | "BC Premium" | "CRAFTS" | "Exotics";
 type PriceOption = { key: string; label: string; price: number };
 type Offer = { kind: "prime_time" | "multi_ounce"; quantity?: number; price?: number; bonus?: string; perUnitPrice?: number; totalPrice?: number };
-type Product = { publicProductId: string; name: string; tier: Tier; category: string; strain: string; thc: string; effects: string[]; description: string | null; images: string[]; priceOptions: PriceOption[]; offers?: Offer[] };
+export type Product = { publicProductId: string; name: string; tier: Tier; category: string; strain: string; thc: string; effects: string[]; description: string | null; images: string[]; priceOptions: PriceOption[]; offers?: Offer[] };
 type Filter = "ALL" | Tier;
 
-const fallbackProducts = menu.products as Product[];
 const filters: Filter[] = ["ALL", "Exotics", "CRAFTS", "BC Premium", "Budget", "SHREDS"];
 const tierOrder: Tier[] = ["Exotics", "CRAFTS", "BC Premium", "Budget", "SHREDS"];
 
@@ -60,8 +58,7 @@ function ProductPricing({ product }: { product: Product }) {
   </div>;
 }
 
-export default function DeliveryContent() {
-  const [products, setProducts] = useState<Product[]>(fallbackProducts);
+export default function DeliveryContent({ products }: { products: Product[] }) {
   const [filter, setFilter] = useState<Filter>("ALL");
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<Product | null>(null);
@@ -79,17 +76,6 @@ export default function DeliveryContent() {
       setEmail("");
     }
   }
-
-  useEffect(() => {
-    const controller = new AbortController();
-    fetch("https://milestone-1-demo.vercel.app/api/catalog?store=KLC", { signal: controller.signal })
-      .then((response) => response.ok ? response.json() : Promise.reject())
-      .then((payload) => {
-        if (Array.isArray(payload.products) && payload.products.length >= 50 && payload.products.every((product: Product) => product.publicProductId && product.tier && Array.isArray(product.images))) setProducts(payload.products);
-      })
-      .catch(() => {});
-    return () => controller.abort();
-  }, []);
 
   useEffect(() => {
     if (!selected) return;
