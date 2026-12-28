@@ -4,13 +4,20 @@ import Link from "next/link";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import { ParityHubNav } from "../components/ParityHubNav";
+import SafeImage from "../components/SafeImage";
 import styles from "../components/GBPLandingPage.module.css";
+import menuStyles from "./page.module.css";
 import { NAP, gbpLocation } from "../lib/gbp-location";
+import { getLiveMenu } from "../lib/liveMenu";
+import { getItemPriceDisplay } from "../lib/itemPricing";
 import {
   HILLCREST_NATIVE_CIGARETTES,
   HILLCREST_NATIVE_CIGARETTES_FAQS,
   HILLCREST_NATIVE_CIGARETTES_INTERNAL_LINKS,
+  isHillcrestCigaretteCategory,
 } from "../lib/hillcrestNativeCigarettes";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: { absolute: HILLCREST_NATIVE_CIGARETTES.title },
@@ -35,7 +42,10 @@ export const metadata: Metadata = {
   },
 };
 
-export default function HillcrestNativeCigarettesPage() {
+export default async function HillcrestNativeCigarettesPage() {
+  const { items } = await getLiveMenu();
+  const cigaretteItems = items.filter((item) => isHillcrestCigaretteCategory(item.category));
+
   const faqJsonLd = {
     "@context": "https://schema.org",
     "@type": "FAQPage",
@@ -145,6 +155,60 @@ export default function HillcrestNativeCigarettesPage() {
               The store listing website stays on the homepage:{" "}
               <a href={NAP.website}>{NAP.website}</a>. Use that hub for the live walk-in menu, then open this
               Hillcrest / Kennedy native-cigarettes page when the trip is about the cigarette counter at Unit 104.
+            </p>
+          </section>
+
+          <section className={styles.section} aria-labelledby="live-cigarette-menu">
+            <h2 id="live-cigarette-menu" className={styles.h2}>
+              Current Hillcrest cigarette listings
+            </h2>
+            <p className={styles.infoText}>
+              These cards come from the same live Kennedy Loud menu used on the cigarettes category. Names and
+              prices can rotate. Packs and cartons only — adults 19+ with valid photo ID.
+            </p>
+            {cigaretteItems.length > 0 ? (
+              <div className={menuStyles.menuGrid}>
+                {cigaretteItems.map((item) => {
+                  const itemPrice = getItemPriceDisplay(item.price, item.sku);
+                  return (
+                    <Link key={`${item.sku}-${item.slug}`} href={`/item/${item.slug}`} className={menuStyles.menuCard}>
+                      <span className={menuStyles.menuMedia}>
+                        {item.image ? (
+                          <SafeImage src={item.image} alt={item.name} loading="lazy" className={menuStyles.menuImg} />
+                        ) : (
+                          <span className={menuStyles.menuPlaceholder}>{item.name[0]}</span>
+                        )}
+                      </span>
+                      <span className={menuStyles.menuName}>{item.name}</span>
+                      <span className={menuStyles.menuPrice}>
+                        {itemPrice.display || "Ask staff for the current price"}
+                      </span>
+                    </Link>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className={`${styles.infoText} ${menuStyles.menuFallback}`}>
+                The live cigarette feed is empty or gated right now. Open the{" "}
+                <Link href={HILLCREST_NATIVE_CIGARETTES.menuHref}>current cigarette menu</Link> or call{" "}
+                <a href={`tel:${NAP.phoneIntl}`}>{NAP.phone}</a> for Unit 104 availability.
+              </p>
+            )}
+          </section>
+
+          <section className={styles.section}>
+            <h2 className={styles.h2}>Packs and cartons at Unit 104</h2>
+            <p className={styles.infoText}>
+              Kennedy Loud Cannabis sells native cigarettes as packs and cartons only at {NAP.address}. Adults 19+
+              must show valid government photo ID. Walk-in hours are {HILLCREST_NATIVE_CIGARETTES.hours} daily at
+              this Hillcrest Ave / Kennedy Road counter in central Brampton.
+            </p>
+            <p className={styles.infoText}>
+              Call <a href={`tel:${NAP.phoneIntl}`}>{NAP.phone}</a> if you need the Unit 104 door talked through.
+              Walk-in remains the default cigarette trip. If you want a cannabis drop from the same Hillcrest /
+              Kennedy pin, use{" "}
+              <Link href="/cannabis-delivery-hillcrest-brampton">Hillcrest / Kennedy cannabis delivery</Link>.
+              Delivery hours are confirmed by the dispatcher and are not listed as 24/7.
             </p>
           </section>
 
@@ -262,10 +326,10 @@ export default function HillcrestNativeCigarettesPage() {
             <h2 className={styles.h2}>FAQ: Hillcrest / Kennedy native cigarettes</h2>
             <div className={styles.faqList}>
               {HILLCREST_NATIVE_CIGARETTES_FAQS.map((faq) => (
-                <div key={faq.q} className={styles.faqItem}>
-                  <h3 className={styles.faqQuestion}>{faq.q}</h3>
+                <details key={faq.q} className={`${styles.faqItem} ${menuStyles.faqDetails}`}>
+                  <summary className={`${styles.faqQuestion} ${menuStyles.faqSummary}`}>{faq.q}</summary>
                   <p className={styles.faqAnswer}>{faq.a}</p>
-                </div>
+                </details>
               ))}
             </div>
           </section>
