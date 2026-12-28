@@ -37,7 +37,26 @@ export const HILLCREST_NATIVE_CIGARETTES_FAQS = [
     q: "Where do I check current native cigarette listings?",
     a: "Use the cigarettes category for current brand names and package details, then walk in at Unit 104 or call the store. This page does not invent prices or guaranteed stock.",
   },
+  {
+    q: "Does the Hillcrest / Kennedy counter sell cigarette packs and cartons only?",
+    a: `Yes. Native cigarettes at ${NAP.address} are sold as packs and cartons only. Adults 19+ need valid government photo ID. Ask staff at this Hillcrest Ave / Kennedy Road counter for the current pack and carton listings.`,
+  },
+  {
+    q: "Where do Hillcrest native cigarette prices and availability come from?",
+    a: "Names and prices on this page come from the current Kennedy Loud live menu. Listings can rotate, so confirm the cigarette category or call the store before a special trip to Unit 104. This page does not invent brand names, prices, or stock levels.",
+  },
+  {
+    q: "Can I walk in or ask about delivery for Hillcrest native cigarettes?",
+    a: `Walk-in is the default at ${NAP.address}. The Unit 104 door lists ${NAP.hours}. Cannabis delivery from the same Hillcrest / Kennedy pin is a separate channel: the dispatcher confirms delivery hours, and delivery is not listed as 24/7. Call ${NAP.phone} for the current counter or drop details.`,
+  },
 ] as const;
+
+export function isHillcrestCigaretteCategory(category: string | undefined): boolean {
+  const key = String(category || "")
+    .trim()
+    .toUpperCase();
+  return key === "CIGARETTE" || key === "CIGARETTES" || key.includes("CIGARETTE");
+}
 
 export const HILLCREST_NATIVE_CIGARETTES_INTERNAL_LINKS = [
   { href: "/", label: "Homepage NAP and menu" },
