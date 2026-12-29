@@ -10,15 +10,15 @@ export const SRL_STORE_IDS: string[] = ["KLC", "KLC01", "kennedylouds"];
 
 const DEFAULT_HREF = "https://sixredleaf.com/delivery";
 
-type BannerConfig = {
+export type SixRedLeafBannerConfig = {
   visible: boolean;
   href: string;
   desktopImage: string | null;
   mobileImage: string | null;
 };
 
-const DEFAULT_CONFIG: BannerConfig = {
-  visible: true,
+export const HIDDEN_SRL_BANNER_CONFIG: SixRedLeafBannerConfig = {
+  visible: false,
   href: DEFAULT_HREF,
   desktopImage: null,
   mobileImage: null,
@@ -28,13 +28,35 @@ function nonEmpty(v: unknown): string | null {
   return typeof v === "string" && v.trim() !== "" ? v.trim() : null;
 }
 
-export function useSixRedLeafBannerConfig(storeIds: string[] = SRL_STORE_IDS): BannerConfig {
-  const [config, setConfig] = useState<BannerConfig>(DEFAULT_CONFIG);
+export function resolveSixRedLeafBannerConfig(
+  rows: unknown,
+  storeIds: string[] = SRL_STORE_IDS,
+): SixRedLeafBannerConfig {
+  const row = Array.isArray(rows) ? rows[0] : null;
+  if (!row || typeof row !== "object") return HIDDEN_SRL_BANNER_CONFIG;
+
+  const record = row as Record<string, unknown>;
+  const mine = new Set(storeIds.map((s) => s.trim().toLowerCase()).filter(Boolean));
+  const disabled = Array.isArray(record.disabled_stores)
+    ? record.disabled_stores.map((s: unknown) => String(s).trim().toLowerCase())
+    : [];
+  const offForThisStore = disabled.some((s: string) => mine.has(s));
+
+  return {
+    visible: record.enabled === true && !offForThisStore,
+    href: nonEmpty(record.href) ?? DEFAULT_HREF,
+    desktopImage: nonEmpty(record.desktop_image),
+    mobileImage: nonEmpty(record.mobile_image),
+  };
+}
+
+export function useSixRedLeafBannerConfig(storeIds: string[] = SRL_STORE_IDS): SixRedLeafBannerConfig {
+  const [config, setConfig] = useState<SixRedLeafBannerConfig>(HIDDEN_SRL_BANNER_CONFIG);
 
   useEffect(() => {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 4000);
-    const mine = new Set(storeIds.map((s) => s.trim().toLowerCase()).filter(Boolean));
+    let cancelled = false;
 
     fetch(CONFIG_URL, {
       cache: "no-store",
@@ -43,23 +65,15 @@ export function useSixRedLeafBannerConfig(storeIds: string[] = SRL_STORE_IDS): B
     })
       .then((res) => (res.ok ? res.json() : null))
       .then((rows) => {
-        const row = Array.isArray(rows) ? rows[0] : null;
-        if (!row) return;
-        const disabled = Array.isArray(row.disabled_stores)
-          ? row.disabled_stores.map((s: unknown) => String(s).trim().toLowerCase())
-          : [];
-        const offForThisStore = disabled.some((s: string) => mine.has(s));
-        setConfig({
-          visible: row.enabled !== false && !offForThisStore,
-          href: nonEmpty(row.href) ?? DEFAULT_HREF,
-          desktopImage: nonEmpty(row.desktop_image),
-          mobileImage: nonEmpty(row.mobile_image),
-        });
+        if (!cancelled) setConfig(resolveSixRedLeafBannerConfig(rows, storeIds));
       })
-      .catch(() => {})
+      .catch(() => {
+        if (!cancelled) setConfig(HIDDEN_SRL_BANNER_CONFIG);
+      })
       .finally(() => clearTimeout(timer));
 
     return () => {
+      cancelled = true;
       clearTimeout(timer);
       controller.abort();
     };
